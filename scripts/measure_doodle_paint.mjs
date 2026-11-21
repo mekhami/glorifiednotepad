@@ -51,7 +51,12 @@ async function screenshotWith(blockApp) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   if (blockApp) await page.route("**/assets/js/app-*.js*", (route) => route.abort());
+  await page.addInitScript(() => {
+    const nativeSetInterval = window.setInterval;
+    window.setInterval = (fn, ms, ...rest) => (ms === 250 ? 0 : nativeSetInterval(fn, ms, ...rest));
+  });
   await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.addStyleTag({ content: "#doodle-controls, #color-picker-popup { display: none !important; }" });
   const src = await page.evaluate(() => document.getElementById("doodle-snapshot-img")?.getAttribute("src") ?? null);
   if (blockApp) {
     await page.waitForFunction(() => {
