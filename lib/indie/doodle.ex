@@ -29,6 +29,15 @@ defmodule Indie.Doodle do
   def save_pixels(pixels) do
     animations = list_animations()
 
+    # A stroke can batch the same coordinate more than once. The upsert below
+    # cannot affect the same row twice in one statement, so keep only the last
+    # entry per coordinate, which is the most recent stroke.
+    pixels =
+      pixels
+      |> Enum.reverse()
+      |> Enum.uniq_by(&{&1["x"], &1["y"]})
+      |> Enum.reverse()
+
     {pixels_to_delete, pixels_to_save} =
       Enum.split_with(pixels, fn p -> p["color"] == @background_color end)
 

@@ -128,6 +128,33 @@ defmodule Indie.DoodleAnimationTest do
       assert Enum.any?(static, &(&1.x == 10 and &1.y == 10))
     end
 
+    test "batch containing the same coordinate twice saves without crashing" do
+      pixels = [
+        %{"x" => 5, "y" => 5, "color" => "#FF0000"},
+        %{"x" => 6, "y" => 5, "color" => "#FF0000"},
+        %{"x" => 6, "y" => 5, "color" => "#00FF00"}
+      ]
+
+      result = Doodle.save_pixels(pixels)
+
+      static = Indie.Repo.all(from(p in Indie.Doodle.Pixel, where: is_nil(p.animation_id)))
+      assert Enum.count(static, &(&1.x == 6 and &1.y == 5)) == 1
+      assert Enum.find(static, &(&1.x == 6 and &1.y == 5)).color == "#00FF00"
+      assert length(result.saved) == 2
+    end
+
+    test "batch that draws then erases the same coordinate leaves it empty" do
+      Doodle.save_pixels([%{"x" => 7, "y" => 7, "color" => "#FF0000"}])
+
+      Doodle.save_pixels([
+        %{"x" => 7, "y" => 7, "color" => "#FF0000"},
+        %{"x" => 7, "y" => 7, "color" => "#df9390"}
+      ])
+
+      static = Indie.Repo.all(from(p in Indie.Doodle.Pixel, where: is_nil(p.animation_id)))
+      refute Enum.any?(static, &(&1.x == 7 and &1.y == 7))
+    end
+
     test "static pixel inside animation region saves as static and removes from all frames" do
       {:ok, anim} = Doodle.create_animation(%{x1: 0, y1: 0, x2: 100, y2: 100})
 
